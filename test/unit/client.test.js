@@ -133,6 +133,25 @@ test('collect passes typed API and auth errors through', async () => {
   });
 });
 
+test('verifytx and history lookups resolve only to an array, never to null', async () => {
+  const fetchImpl = makeFakeFetch();
+  const { verify } = createClient({ baseUrl: 'https://api.example.invalid', publicKey: 'pk', secretKey: 'sk', fetch: fetchImpl });
+  const lookups = {
+    verifyTransaction: () => verify.verifyTransaction(null, 'TRID-1'),
+    historyByPtn: () => verify.historyByPtn('PTN-1'),
+    historyByTrid: () => verify.historyByTrid('TRID-1'),
+    historyByDateRange: () => verify.historyByDateRange('2026-05-20', '2026-05-27'),
+  };
+  for (const [name, lookup] of Object.entries(lookups)) {
+    fetchImpl.queueText(200, '[]');
+    assert.deepEqual(await lookup(), [], name);
+    for (const body of ['', 'null', '{}', 'true', '"text"']) {
+      fetchImpl.queueText(200, body);
+      await assert.rejects(lookup, SmobilpayError, `${name} with body ${body}`);
+    }
+  }
+});
+
 test('a late 401 for the old token reuses the token another call already refreshed', { timeout: 5000 }, async (t) => {
   let mints = 0;
   let rejectSlowCall;

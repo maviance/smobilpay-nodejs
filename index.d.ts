@@ -105,14 +105,16 @@ export interface VerifyApi {
    *
    * `status` is passed through unchanged. `PENDING`, `DEBITED`, `INPROCESS`,
    * `UNDERINVESTIGATION` and any unknown value are not final: keep polling.
+   *
+   * Like the history lookups, rejects with {@link SmobilpayError} when the response is not an array.
    */
-  verifyTransaction(ptn: string | null, trid: string | null): Promise<unknown>;
+  verifyTransaction(ptn: string | null, trid: string | null): Promise<unknown[]>;
   /** `GET /v2/historystd` — search history by exact payment transaction number. */
-  historyByPtn(ptn: string): Promise<unknown>;
+  historyByPtn(ptn: string): Promise<unknown[]>;
   /** `GET /v2/historystd` — search history by caller's transaction reference. */
-  historyByTrid(trid: string): Promise<unknown>;
+  historyByTrid(trid: string): Promise<unknown[]>;
   /** `GET /v2/historystd` — search history by an inclusive UTC date range. */
-  historyByDateRange(from: DateInput, to: DateInput): Promise<unknown>;
+  historyByDateRange(from: DateInput, to: DateInput): Promise<unknown[]>;
 }
 
 /** `client.masterdata` — static reference data (`Masterdata` tag). */
@@ -157,7 +159,7 @@ export interface InitiateApi {
   ): Promise<unknown>;
   /**
    * `POST /v2/quotestd` — request a price quote for a collection.
-   * Resolves to an object; rejects with {@link SmobilpayError} on an empty or non-object response.
+   * Resolves only to an object with a `quoteId`; rejects with {@link SmobilpayError} otherwise.
    */
   quote(quoteRequest: QuoteRequest): Promise<unknown>;
 }

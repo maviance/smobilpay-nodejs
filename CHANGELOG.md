@@ -55,7 +55,10 @@ client* below.
   response is lost, empty or unusable, it throws a `SmobilpayError` saying
   that the payment may have been executed and to check `/v2/verifytx` by
   `trid`. A `SmobilpayApiException` with status `408` or `5xx` says the
-  same. `quote` throws on an empty or non-object response.
+  same. `quote` throws on a response without a `quoteId`.
+- **`verifyTransaction` and the `historyBy...` lookups resolve only to an
+  array.** An empty array is a valid result; an empty or other response
+  throws a `SmobilpayError`, so it cannot be read as "no such payment".
 - **The secret key and the bearer stay out of logs.** `config.secretKey`
   and `tokens.cachedToken().accessToken` are readable by name, but
   `console.log`, `util.inspect`, `JSON.stringify` and object spreads leave
