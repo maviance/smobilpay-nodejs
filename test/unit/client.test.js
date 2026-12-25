@@ -79,6 +79,32 @@ test('collect says that the payment may have been executed when the response is 
   await assert.rejects(() => client.confirm.collect(COLLECTION), /may have been executed/);
 });
 
+test('collect says that the payment may have been executed on 408 and 5xx, not on other 4xx', async () => {
+  const envelope = JSON.stringify({ respCode: 50000, devMsg: 'internal error', usrMsg: null, link: null });
+  const cases = [
+    { status: 504, body: '<html>gateway timeout</html>', respCode: null, unknown: true },
+    { status: 500, body: envelope, respCode: 50000, unknown: true },
+    { status: 408, body: '', respCode: null, unknown: true },
+    { status: 400, body: envelope, respCode: 50000, unknown: false },
+    { status: 498, body: '', respCode: null, unknown: false },
+  ];
+  for (const { status, body, respCode, unknown } of cases) {
+    const fetchImpl = makeFakeFetch();
+    fetchImpl.queueText(status, body);
+    const client = createClient({ baseUrl: 'https://api.example.invalid', publicKey: 'pk', secretKey: 'sk', fetch: fetchImpl });
+    await assert.rejects(() => client.confirm.collect(COLLECTION), (err) => {
+      assert.ok(err instanceof SmobilpayApiException);
+      assert.equal(err.httpStatus, status);
+      assert.equal(err.respCode, respCode);
+      assert.equal(err.rawBody, body);
+      const hint = /may have been executed.*\/v2\/verifytx by trid/;
+      assert.equal(hint.test(err.message), unknown, `message for ${status}`);
+      assert.equal(hint.test(util.inspect(err)), unknown, `printed error for ${status}`);
+      return true;
+    });
+  }
+});
+
 test('collect passes typed API and auth errors through', async () => {
   const fetchImpl = makeFakeFetch();
   fetchImpl.queueText(498, '');

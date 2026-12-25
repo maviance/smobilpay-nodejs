@@ -54,7 +54,8 @@ client* below.
 - **`collect` resolves only with a response that has a `ptn`.** When the
   response is lost, empty or unusable, it throws a `SmobilpayError` saying
   that the payment may have been executed and to check `/v2/verifytx` by
-  `trid`. `quote` throws on an empty or non-object response.
+  `trid`. A `SmobilpayApiException` with status `408` or `5xx` says the
+  same. `quote` throws on an empty or non-object response.
 - **The secret key and the bearer stay out of logs.** `config.secretKey`
   and `tokens.cachedToken().accessToken` are readable by name, but
   `console.log`, `util.inspect`, `JSON.stringify` and object spreads leave

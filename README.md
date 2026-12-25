@@ -162,6 +162,10 @@ client. Every method returns a `Promise` resolving to the response body
 `request` shape — see `src/api/confirm.js` for full JSDoc:
 
 ```js
+const { randomUUID } = require('node:crypto');
+
+const trid = randomUUID();       // unique per payment; store it before you send the request
+
 client.confirm.collect({
   quoteId: '…',                  // required (from a prior quote)
   customerPhonenumber: '…',      // required
@@ -170,12 +174,17 @@ client.confirm.collect({
   customerAddress: undefined,    // optional — required if Service.isReqCustomerAddress
   customerNumber: undefined,     // optional — required if Service.isReqCustomerNumber
   serviceNumber: undefined,      // optional — required if Service.isReqServiceNumber
-  trid: undefined,               // optional — caller's transaction reference
+  trid,                          // optional for the server, but send it always: finds the payment again
   tag: undefined,                // optional — max 50 chars
   callbackUrl: undefined,        // optional — max 255 chars
   cdata: undefined,              // optional — custom data echoed on the response
 });
 ```
+
+> **Never pay again blindly.** If the response is lost, the request times
+> out or the API answers with `408` or `5xx`, the payment may have been
+> executed: look it up by the stored `trid` with
+> `client.verify.verifyTransaction(null, trid)` instead of paying again.
 
 > When the request header `x-api-version: 3.0.0` is set, the server
 > rewrites `SUCCESS` to `PENDING` on the collection response. Poll

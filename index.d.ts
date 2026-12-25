@@ -192,9 +192,10 @@ export interface ConfirmApi {
    * Under `x-api-version: 3.0.0` the server rewrites `SUCCESS` to `PENDING`;
    * poll `/v2/verifytx` or await the `callbackUrl` webhook for the final status.
    *
-   * Resolves only with an object that has a `ptn`. A plain {@link SmobilpayError}
-   * means that the response was lost or unusable and the payment may have been
-   * executed: look it up by `trid` with `/v2/verifytx` before paying again.
+   * Resolves only with an object that has a `ptn`. After a plain {@link SmobilpayError}
+   * (response lost or unusable) or a {@link SmobilpayApiException} with `httpStatus` 408
+   * or 5xx the payment may have been executed: look it up by `trid` with
+   * `/v2/verifytx` before paying again.
    */
   collect(request: CollectionRequest): Promise<unknown>;
 }

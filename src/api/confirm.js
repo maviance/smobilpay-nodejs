@@ -1,6 +1,6 @@
 'use strict';
 
-const { SmobilpayError } = require('../errors');
+const { SmobilpayError, SmobilpayApiException } = require('../errors');
 
 /**
  * Execute payment collections against a previously-issued quote. Backed
@@ -44,7 +44,8 @@ function createConfirmApi(transport) {
      * final status.
      *
      * Resolves only with a response that has a `ptn`. When the response is
-     * lost or unusable, the {@link SmobilpayError} says that the payment may
+     * lost or unusable ({@link SmobilpayError}), or has status 408 or 5xx
+     * ({@link SmobilpayApiException}), the message says that the payment may
      * have been executed: look it up by `trid` with `/v2/verifytx`.
      *
      * @param {CollectionRequest} request
@@ -61,7 +62,11 @@ async function postCollection(transport, body) {
   try {
     response = await transport.post('/v2/collectstd', body);
   } catch (e) {
-    // Auth errors mean nothing was accepted, API errors carry the server's answer. Only a plain one means it was lost.
+    // A gateway can answer 408 or 5xx after the payment was executed. Other API errors are definite rejections.
+    if (e instanceof SmobilpayApiException && (e.httpStatus === 408 || e.httpStatus >= 500)) {
+      e.message += `. ${OUTCOME_UNKNOWN}`;
+      Error.captureStackTrace(e); // console.error prints the stack, which repeats the message
+    }
     if (e.name !== 'SmobilpayError') throw e;
     throw new SmobilpayError(`collect: ${e.message}. ${OUTCOME_UNKNOWN}`, e);
   }
