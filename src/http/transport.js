@@ -26,7 +26,7 @@ const { buildQueryString } = require('./query');
 
 /**
  * @param {import('../config').SmobilpayConfig} config
- * @param {{ accessToken: () => Promise<string> }} tokenManager
+ * @param {{ accessToken: () => Promise<string>, refresh: (rejectedToken: string) => Promise<string> }} tokenManager
  * @returns {HttpTransport}
  */
 function createTransport(config, tokenManager) {
@@ -67,7 +67,7 @@ function createTransport(config, tokenManager) {
     let bearer = await tokenManager.accessToken();
     let response = await dispatch(fetchImpl, url, makeInit(bearer), config.requestTimeoutMs);
     if (response.status === 401) {
-      bearer = await tokenManager.refresh();
+      bearer = await tokenManager.refresh(bearer);
       response = await dispatch(fetchImpl, url, makeInit(bearer), config.requestTimeoutMs);
     }
     return parseResponse(response);

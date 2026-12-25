@@ -16,9 +16,11 @@ const { SmobilpayAuthException } = require('../errors');
  *   - `accessToken()` → `Promise<string>` — returns a valid bearer,
  *     minting if needed. Use this from request code paths.
  *   - `refresh()` → `Promise<string>` — forces a fresh mint, replacing
- *     any cached token. Useful for diagnostics.
+ *     any cached token. Useful for diagnostics. After a 401, pass the
+ *     rejected token: a different valid token in the cache is reused, and
+ *     only the rejected one is dropped and replaced.
  *   - `cachedToken()` → `OAuth2Token | null` — current cache snapshot
- *     (or `null` until first call).
+ *     (or `null` while no token is cached).
  */
 
 const TOKEN_PATH = '/oauth/token';
@@ -58,7 +60,11 @@ function createTokenManager(config, options = {}) {
     return token.accessToken;
   }
 
-  async function refresh() {
+  async function refresh(rejectedToken) {
+    if (rejectedToken !== undefined) {
+      if (current && current.accessToken === rejectedToken) current = null;
+      return accessToken();
+    }
     const token = await mintForced();
     return token.accessToken;
   }

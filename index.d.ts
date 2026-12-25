@@ -79,9 +79,13 @@ export interface OAuth2Token {
 export interface TokenManager {
   /** Returns a valid bearer, minting a fresh one if the cache is empty or expired. */
   accessToken(): Promise<string>;
-  /** Forces a fresh mint, replacing any cached token. Returns the new bearer. */
-  refresh(): Promise<string>;
-  /** Current cache snapshot, or `null` until the first mint. */
+  /**
+   * Forces a fresh mint, replacing any cached token. Returns the new bearer.
+   * With `rejectedToken` (the bearer that got a 401) a different valid token
+   * in the cache is returned as is; otherwise the rejected one is dropped and replaced.
+   */
+  refresh(rejectedToken?: string): Promise<string>;
+  /** Current cache snapshot, or `null` while no token is cached. */
   cachedToken(): OAuth2Token | null;
 }
 

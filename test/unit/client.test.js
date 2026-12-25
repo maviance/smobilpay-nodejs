@@ -81,6 +81,33 @@ test('collect passes typed API and auth errors through', async () => {
   });
 });
 
+test('a late 401 for the old token reuses the token another call already refreshed', { timeout: 5000 }, async (t) => {
+  let mints = 0;
+  let rejectSlowCall;
+  const baseUrl = await startServer(t, (req, res) => {
+    if (req.url === '/oauth/token') {
+      mints += 1;
+      res.end(JSON.stringify({ access_token: `t${mints}`, expires_in: 3600 }));
+      return;
+    }
+    const reject = () => { res.statusCode = 401; res.end(); };
+    if (req.headers.authorization !== 'Bearer t1') res.end('{"version":"3.0.0"}');
+    else if (req.url === '/v2/account') rejectSlowCall = reject;
+    else reject();
+  });
+  const client = createClient({ baseUrl, publicKey: 'pk', secretKey: 'sk' });
+  await client.tokens.accessToken();
+
+  const slow = client.verify.account();
+  while (!rejectSlowCall) await new Promise((resolve) => setTimeout(resolve, 5));
+  await client.verify.ping();
+  assert.equal(mints, 2);
+
+  rejectSlowCall();
+  assert.deepEqual(await slow, { version: '3.0.0' });
+  assert.equal(mints, 2);
+});
+
 test('end-to-end: ping triggers token mint + authed GET', async () => {
   const fetchImpl = createMockFetch();
   fetchImpl.queueJson(200, { access_token: 'bearer-x', expires_in: 3600 });

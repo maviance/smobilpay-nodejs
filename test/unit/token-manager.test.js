@@ -81,6 +81,42 @@ test('concurrent accessToken calls coalesce onto a single mint', async () => {
   assert.equal(fetchImpl.calls.length, 1);
 });
 
+test('refresh(rejected) returns a newer cached token without minting', async () => {
+  const { cfg, fetchImpl } = makeConfig();
+  fetchImpl.queueJson(200, { access_token: 't1', expires_in: 3600 });
+  fetchImpl.queueJson(200, { access_token: 't2', expires_in: 3600 });
+  const mgr = createTokenManager(cfg, { now: () => 0 });
+  await mgr.accessToken();
+  assert.equal(await mgr.refresh('t1'), 't2');
+  assert.equal(await mgr.refresh('t1'), 't2');
+  assert.equal(fetchImpl.calls.length, 2);
+});
+
+test('refresh(rejected) drops the rejected token even when the mint fails', async () => {
+  const { cfg, fetchImpl } = makeConfig();
+  fetchImpl.queueJson(200, { access_token: 't1', expires_in: 3600 });
+  fetchImpl.queueJson(503, {});
+  fetchImpl.queueJson(200, { access_token: 't2', expires_in: 3600 });
+  const mgr = createTokenManager(cfg, { now: () => 0 });
+  await mgr.accessToken();
+  await assert.rejects(() => mgr.refresh('t1'), SmobilpayAuthException);
+  assert.equal(await mgr.accessToken(), 't2');
+});
+
+test('accessToken and refresh share one mint in flight, success and failure', async () => {
+  const { cfg, fetchImpl } = makeConfig();
+  fetchImpl.queueJson(200, { access_token: 't1', expires_in: 3600 });
+  fetchImpl.queueJson(200, { access_token: 't2', expires_in: 3600 });
+  fetchImpl.queueJson(503, {});
+  const mgr = createTokenManager(cfg, { now: () => 0 });
+  await mgr.accessToken();
+  assert.deepEqual(await Promise.all([mgr.refresh('t1'), mgr.accessToken(), mgr.refresh('t1')]), ['t2', 't2', 't2']);
+  assert.equal(fetchImpl.calls.length, 2);
+  const results = await Promise.allSettled([mgr.refresh('t2'), mgr.accessToken(), mgr.refresh('t2')]);
+  assert.deepEqual(results.map((r) => r.reason?.httpStatus), [503, 503, 503]);
+  assert.equal(fetchImpl.calls.length, 3);
+});
+
 test('non-2xx response throws SmobilpayAuthException with oauth error', async () => {
   const { cfg, fetchImpl } = makeConfig();
   fetchImpl.queueJson(401, { error: 'invalid_client', error_description: 'bad creds' });

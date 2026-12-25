@@ -68,7 +68,8 @@ client* below.
   single token refresh and retries the request once, instead of surfacing
   immediately as a `SmobilpayApiException`. Recovers from server-side token
   expiry, clock drift, and revocation that proactive (clock-based) refresh
-  cannot detect. Bounded to one retry (MPAY-30042).
+  cannot detect. Bounded to one retry (MPAY-30042). Concurrent calls that
+  are rejected with the same token share one refresh.
 
 ### Migration from the HMAC client
 
