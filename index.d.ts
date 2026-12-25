@@ -144,7 +144,10 @@ export interface InitiateApi {
     serviceNumber: string | null,
     customerNumber: string | null,
   ): Promise<unknown>;
-  /** `POST /v2/quotestd` — request a price quote for a collection. */
+  /**
+   * `POST /v2/quotestd` — request a price quote for a collection.
+   * Resolves to an object; rejects with {@link SmobilpayError} on an empty or non-object response.
+   */
   quote(quoteRequest: QuoteRequest): Promise<unknown>;
 }
 
@@ -180,6 +183,10 @@ export interface ConfirmApi {
    * `POST /v2/collectstd` — execute a collection against an unexpired quote.
    * Under `x-api-version: 3.0.0` the server rewrites `SUCCESS` to `PENDING`;
    * poll `/v2/verifytx` or await the `callbackUrl` webhook for the final status.
+   *
+   * Resolves only with an object that has a `ptn`. A plain {@link SmobilpayError}
+   * means that the response was lost or unusable and the payment may have been
+   * executed: look it up by `trid` with `/v2/verifytx` before paying again.
    */
   collect(request: CollectionRequest): Promise<unknown>;
 }

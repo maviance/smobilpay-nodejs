@@ -4,7 +4,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { createClient } = require('../../src/client');
+const { SmobilpayError, SmobilpayApiException, SmobilpayAuthException } = require('../../src/errors');
 const { createMockFetch } = require('./_helpers/mock-fetch');
+const { startServer, breakOff } = require('./_helpers/local-server');
+
+const COLLECTION = { quoteId: 'q', customerPhonenumber: 'p', customerEmailaddress: 'e@e', trid: 'TRID-1' };
 
 function makeFakeFetch() {
   const fetchImpl = createMockFetch();
@@ -37,6 +41,44 @@ test('returned client is frozen', () => {
   });
   assert.ok(Object.isFrozen(client));
   assert.throws(() => { client.masterdata = null; });
+});
+
+test('collect says that the payment may have been executed when the response is lost', async (t) => {
+  const baseUrl = await startServer(t, (req, res) => {
+    if (req.url === '/oauth/token') res.end('{"access_token":"bearer-x","expires_in":3600}');
+    else breakOff(res);
+  });
+  const client = createClient({ baseUrl, publicKey: 'pk', secretKey: 'sk' });
+  await assert.rejects(() => client.confirm.collect(COLLECTION), (err) => {
+    assert.ok(err instanceof SmobilpayError);
+    assert.match(err.message, /may have been executed.*\/v2\/verifytx by trid/);
+    assert.ok(err.cause instanceof Error);
+    return true;
+  });
+});
+
+test('collect says that the payment may have been executed when the response is not JSON', async () => {
+  const fetchImpl = makeFakeFetch();
+  fetchImpl.queueText(200, '<html>');
+  const client = createClient({ baseUrl: 'https://api.example.invalid', publicKey: 'pk', secretKey: 'sk', fetch: fetchImpl });
+  await assert.rejects(() => client.confirm.collect(COLLECTION), /may have been executed/);
+});
+
+test('collect passes typed API and auth errors through', async () => {
+  const fetchImpl = makeFakeFetch();
+  fetchImpl.queueText(498, '');
+  const options = { baseUrl: 'https://api.example.invalid', publicKey: 'pk', secretKey: 'sk', fetch: fetchImpl };
+  await assert.rejects(() => createClient(options).confirm.collect(COLLECTION), (err) => {
+    assert.ok(err instanceof SmobilpayApiException);
+    assert.equal(err.httpStatus, 498);
+    return true;
+  });
+  fetchImpl.queueJson(401, { error: 'invalid_client' });
+  await assert.rejects(() => createClient(options).confirm.collect(COLLECTION), (err) => {
+    assert.ok(err instanceof SmobilpayAuthException);
+    assert.doesNotMatch(err.message, /may have been executed/);
+    return true;
+  });
 });
 
 test('end-to-end: ping triggers token mint + authed GET', async () => {

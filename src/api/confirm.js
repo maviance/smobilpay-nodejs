@@ -1,5 +1,7 @@
 'use strict';
 
+const { SmobilpayError } = require('../errors');
+
 /**
  * Execute payment collections against a previously-issued quote. Backed
  * by the partner spec `Confirm` tag.
@@ -7,6 +9,7 @@
 
 const MAX_TAG_LEN = 50;
 const MAX_CALLBACK_URL_LEN = 255;
+const OUTCOME_UNKNOWN = 'The payment may have been executed: check /v2/verifytx by trid before paying again.';
 
 /**
  * @typedef {Object} CollectionRequest
@@ -40,13 +43,32 @@ function createConfirmApi(transport) {
      * `/v2/verifytx` or wait for the `callbackUrl` webhook to learn the
      * final status.
      *
+     * Resolves only with a response that has a `ptn`. When the response is
+     * lost or unusable, the {@link SmobilpayError} says that the payment may
+     * have been executed: look it up by `trid` with `/v2/verifytx`.
+     *
      * @param {CollectionRequest} request
      */
     collect(request) {
       const body = validateCollectionRequest(request);
-      return transport.post('/v2/collectstd', body);
+      return postCollection(transport, body);
     },
   };
+}
+
+async function postCollection(transport, body) {
+  let response;
+  try {
+    response = await transport.post('/v2/collectstd', body);
+  } catch (e) {
+    // Auth errors mean nothing was accepted, API errors carry the server's answer. Only a plain one means it was lost.
+    if (e.name !== 'SmobilpayError') throw e;
+    throw new SmobilpayError(`collect: ${e.message}. ${OUTCOME_UNKNOWN}`, e);
+  }
+  if (!response?.ptn) {
+    throw new SmobilpayError(`collect: the response has no ptn. ${OUTCOME_UNKNOWN}`);
+  }
+  return response;
 }
 
 function validateCollectionRequest(request) {

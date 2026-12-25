@@ -8,6 +8,7 @@ const { createInitiateApi } = require('../../src/api/initiate');
 const { createConfirmApi } = require('../../src/api/confirm');
 const { createVerifyApi } = require('../../src/api/verify');
 const { createAccountValidationApi } = require('../../src/api/account-validation');
+const { SmobilpayError } = require('../../src/errors');
 
 function createStubTransport() {
   const calls = [];
@@ -97,6 +98,7 @@ test('initiate.subscriptions requires serviceNumber XOR customerNumber', async (
 test('initiate.quote validates amount + payItemId and POSTs JSON', async () => {
   const transport = createStubTransport();
   const api = createInitiateApi(transport);
+  transport.setNext({ quoteId: 'Q-1' });
   await api.quote({ amount: 500, payItemId: 'PI-1' });
   assert.deepEqual(transport.calls[0], {
     method: 'POST',
@@ -106,6 +108,19 @@ test('initiate.quote validates amount + payItemId and POSTs JSON', async () => {
   assert.throws(() => api.quote({ amount: 0, payItemId: 'P' }), /amount/);
   assert.throws(() => api.quote({ amount: 1.5, payItemId: 'P' }), /amount/);
   assert.throws(() => api.quote({ amount: 100, payItemId: '' }), /payItemId/);
+});
+
+test('initiate.quote rejects an empty or non-object response', async () => {
+  const transport = createStubTransport();
+  const api = createInitiateApi(transport);
+  for (const response of [null, 'text', 42, true, []]) {
+    transport.setNext(response);
+    await assert.rejects(() => api.quote({ amount: 500, payItemId: 'PI-1' }), (err) => {
+      assert.ok(err instanceof SmobilpayError);
+      assert.match(err.message, /quote/);
+      return true;
+    });
+  }
 });
 
 // ---- Confirm -------------------------------------------------------------
@@ -129,6 +144,7 @@ test('confirm.collect rejects oversize tag and callbackUrl', () => {
 test('confirm.collect strips null/undefined optional fields before POST', async () => {
   const transport = createStubTransport();
   const api = createConfirmApi(transport);
+  transport.setNext({ ptn: 'PTN-1' });
   await api.collect({
     quoteId: 'q',
     customerPhonenumber: 'p',
@@ -147,6 +163,23 @@ test('confirm.collect strips null/undefined optional fields before POST', async 
       trid: 'TRID-1',
     },
   });
+});
+
+test('confirm.collect rejects a response without ptn', async () => {
+  const transport = createStubTransport();
+  const api = createConfirmApi(transport);
+  const responses = [null, 'text', 42, true, [], {}, { status: 'PENDING' }, { ptn: null }, { ptn: '' }];
+  for (const response of responses) {
+    transport.setNext(response);
+    await assert.rejects(
+      () => api.collect({ quoteId: 'q', customerPhonenumber: 'p', customerEmailaddress: 'e@e' }),
+      (err) => {
+        assert.ok(err instanceof SmobilpayError);
+        assert.match(err.message, /may have been executed.*\/v2\/verifytx by trid/);
+        return true;
+      },
+    );
+  }
 });
 
 // ---- Verify --------------------------------------------------------------

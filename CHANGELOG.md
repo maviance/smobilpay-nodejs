@@ -51,6 +51,10 @@ client* below.
 - **`requestTimeoutMs` covers the complete exchange** including the response
   body. A body that cannot be read throws `SmobilpayError` (or
   `SmobilpayAuthException` for the token) with the cause.
+- **`collect` resolves only with a response that has a `ptn`.** When the
+  response is lost, empty or unusable, it throws a `SmobilpayError` saying
+  that the payment may have been executed and to check `/v2/verifytx` by
+  `trid`. `quote` throws on an empty or non-object response.
 
 ### Removed
 

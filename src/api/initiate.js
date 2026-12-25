@@ -1,5 +1,7 @@
 'use strict';
 
+const { SmobilpayError } = require('../errors');
+
 /**
  * Lookups and quotes that prepare a payment collection. Backed by the
  * partner spec `Initiate` tag.
@@ -68,7 +70,12 @@ function createInitiateApi(transport) {
         throw new TypeError(`quote: amount must be a positive integer, got ${amount}`);
       }
       requireString(payItemId, 'payItemId');
-      return transport.post('/v2/quotestd', { amount, payItemId });
+      return transport.post('/v2/quotestd', { amount, payItemId }).then((response) => {
+        if (response === null || typeof response !== 'object' || Array.isArray(response)) {
+          throw new SmobilpayError('quote: the response is not a quote object');
+        }
+        return response;
+      });
     },
   };
 }
