@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const util = require('node:util');
 
 const { createClient } = require('../../src/client');
 const { SmobilpayError, SmobilpayApiException, SmobilpayAuthException } = require('../../src/errors');
@@ -41,6 +42,20 @@ test('returned client is frozen', () => {
   });
   assert.ok(Object.isFrozen(client));
   assert.throws(() => { client.masterdata = null; });
+});
+
+test('printing the client shows neither secret key nor bearer', async () => {
+  const client = createClient({
+    baseUrl: 'https://api.example.invalid',
+    publicKey: 'pk',
+    secretKey: 'sk-secret',
+    fetch: makeFakeFetch(),
+  });
+  await client.tokens.accessToken();
+  assert.equal(client.config.secretKey, 'sk-secret');
+  for (const output of [util.inspect(client, { depth: null }), util.format('%o', client), JSON.stringify(client)]) {
+    assert.doesNotMatch(output, /sk-secret|bearer-x/);
+  }
 });
 
 test('collect says that the payment may have been executed when the response is lost', async (t) => {

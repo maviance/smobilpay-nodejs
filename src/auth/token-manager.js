@@ -28,7 +28,7 @@ const GRANT_BODY = 'grant_type=client_credentials';
 
 /**
  * @typedef {Object} OAuth2Token
- * @property {string} accessToken signed bearer token to send as `Authorization: Bearer …`
+ * @property {string} accessToken signed bearer token to send as `Authorization: Bearer …`; not enumerable, so it is not printed or serialised
  * @property {string} tokenType   token type returned by the server (always `"Bearer"` in practice)
  * @property {Date}   expiresAt   absolute expiry instant (issuance time + `expires_in` seconds)
  */
@@ -149,12 +149,14 @@ function parseTokenResponse(body, issuedAtMs) {
   let parsed;
   try {
     parsed = JSON.parse(body);
-  } catch (e) {
-    throw new SmobilpayAuthException(200, null, `OAuth token response was not valid JSON: ${e.message}`, e);
+  } catch {
+    // The parser message is left out because it quotes the body, which may contain the token.
+    throw new SmobilpayAuthException(200, null, 'OAuth token response was not valid JSON');
   }
   const accessToken = parsed.access_token;
-  if (typeof accessToken !== 'string' || accessToken.length === 0) {
-    throw new SmobilpayAuthException(200, null, "OAuth token response missing required field 'access_token'");
+  // Visible ASCII only: fetch quotes an invalid header value, and with it the token, in its error message.
+  if (typeof accessToken !== 'string' || !/^[\x21-\x7e]+$/.test(accessToken)) {
+    throw new SmobilpayAuthException(200, null, "OAuth token response has no valid 'access_token'");
   }
   const expiresIn = parsed.expires_in;
   if (typeof expiresIn !== 'number' || !Number.isFinite(expiresIn)) {
@@ -163,11 +165,12 @@ function parseTokenResponse(body, issuedAtMs) {
   const tokenType = typeof parsed.token_type === 'string' && parsed.token_type.length > 0
     ? parsed.token_type
     : 'Bearer';
-  return {
-    accessToken,
+  const token = {
     tokenType,
     expiresAt: new Date(issuedAtMs + expiresIn * 1000),
   };
+  // A non-enumerable getter keeps the bearer out of console.log, util.inspect, JSON.stringify and spreads.
+  return Object.defineProperty(token, 'accessToken', { get: () => accessToken });
 }
 
 function tryReadOAuthErrorCode(body) {

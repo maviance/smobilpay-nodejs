@@ -86,6 +86,10 @@ await client.tokens.refresh();       // force a fresh mint
 client.tokens.cachedToken();         // { accessToken, tokenType, expiresAt }
 ```
 
+`cachedToken().accessToken` and `client.config.secretKey` are readable by
+name, but `console.log`, `util.inspect`, `JSON.stringify` and object spreads
+leave them out, so that they do not end up in logs.
+
 Failures during token issuance throw `SmobilpayAuthException`; the
 exception carries `httpStatus` and the OAuth standard `error` identifier
 (`invalid_client`, `unsupported_grant_type`, etc.).

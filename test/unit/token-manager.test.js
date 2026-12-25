@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const util = require('node:util');
 
 const { createTokenManager } = require('../../src/auth/token-manager');
 const { createConfig } = require('../../src/config');
@@ -136,6 +137,20 @@ test('non-JSON success body throws SmobilpayAuthException', async () => {
   await assert.rejects(() => mgr.accessToken(), /not valid JSON/);
 });
 
+test('an unusable token response never puts the token into the error', async () => {
+  const { cfg, fetchImpl } = makeConfig();
+  fetchImpl.queueText(200, 'tok-123');
+  fetchImpl.queueJson(200, { access_token: 'tok-123\n', expires_in: 3600 });
+  const mgr = createTokenManager(cfg, { now: () => 0 });
+  for (let i = 0; i < 2; i += 1) {
+    await assert.rejects(() => mgr.accessToken(), (err) => {
+      assert.ok(err instanceof SmobilpayAuthException);
+      assert.doesNotMatch(util.inspect(err), /tok-123/);
+      return true;
+    });
+  }
+});
+
 test('missing access_token field throws SmobilpayAuthException', async () => {
   const { cfg, fetchImpl } = makeConfig();
   fetchImpl.queueJson(200, { expires_in: 3600 });
@@ -209,4 +224,16 @@ test('cachedToken returns null before first call, snapshot after', async () => {
   const snap = mgr.cachedToken();
   assert.equal(snap.accessToken, 't');
   assert.equal(snap.expiresAt.getTime(), 1000 + 3600 * 1000);
+});
+
+test('cachedToken keeps the bearer out of printed and serialised output', async () => {
+  const { cfg, fetchImpl } = makeConfig();
+  fetchImpl.queueJson(200, { access_token: 'tok-123', expires_in: 3600 });
+  const mgr = createTokenManager(cfg);
+  await mgr.accessToken();
+  const snap = mgr.cachedToken();
+  assert.equal(snap.accessToken, 'tok-123');
+  for (const output of [util.inspect(snap), util.format('%o', snap), JSON.stringify(snap), String(snap)]) {
+    assert.doesNotMatch(output, /tok-123/);
+  }
 });

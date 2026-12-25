@@ -144,8 +144,6 @@ async function runScenarios(runner, client, cfg) {
     expect(forced != null && forced.length > 0, 'refresh returned empty token');
     const pong = await client.verify.ping();
     expect(pong != null, 'ping after refresh returned null');
-    runner.detail(`first  bearer prefix: ${first.slice(0, 12)}...`);
-    runner.detail(`forced bearer prefix: ${forced.slice(0, 12)}...`);
     runner.detail(`identical: ${first === forced}`);
     dumpObject(runner, 'ping after refresh', pong);
   });

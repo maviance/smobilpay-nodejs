@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const util = require('node:util');
 
 const {
   createConfig,
@@ -42,6 +43,14 @@ test('createConfig returns a frozen object', () => {
   const cfg = createConfig(VALID);
   assert.ok(Object.isFrozen(cfg));
   assert.throws(() => { cfg.publicKey = 'mutated'; });
+});
+
+test('secretKey is readable but stays out of printed and serialised output', () => {
+  const cfg = createConfig(VALID);
+  assert.equal(cfg.secretKey, 'sk_test');
+  for (const output of [util.inspect(cfg), util.format('%o', cfg), JSON.stringify(cfg), String(cfg)]) {
+    assert.doesNotMatch(output, /sk_test/);
+  }
 });
 
 test('createConfig accepts custom api version', () => {

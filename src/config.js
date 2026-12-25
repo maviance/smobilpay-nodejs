@@ -30,7 +30,7 @@ const DEFAULT_TOKEN_REFRESH_SKEW_MS = 30_000;
  * @typedef {Object} SmobilpayConfig
  * @property {string} baseUrl                   Partner API base URL, e.g. `https://api.acceptance.example.invalid` (https only, no trailing slash).
  * @property {string} publicKey                 OAuth 2.0 client_id issued at partner onboarding.
- * @property {string} secretKey                 OAuth 2.0 client_secret issued at partner onboarding.
+ * @property {string} secretKey                 OAuth 2.0 client_secret issued at partner onboarding. Not enumerable, so it is not printed or serialised.
  * @property {string} apiVersion                Value sent as the `x-api-version` header. Defaults to `"3.0.0"`.
  * @property {number} requestTimeoutMs          Per-request timeout in milliseconds.
  * @property {number} tokenRefreshSkewMs        Refresh-ahead window for cached OAuth tokens, in milliseconds.
@@ -74,15 +74,17 @@ function createConfig(options) {
     ? requireNonNegativeInt(options.tokenRefreshSkewMs, 'tokenRefreshSkewMs')
     : DEFAULT_TOKEN_REFRESH_SKEW_MS;
 
-  return Object.freeze({
+  const config = {
     baseUrl: stripTrailingSlash(baseUrl),
     publicKey,
-    secretKey,
     apiVersion,
     requestTimeoutMs,
     tokenRefreshSkewMs,
     fetch: options.fetch,
-  });
+  };
+  // A non-enumerable getter keeps the secret out of console.log, util.inspect, JSON.stringify and spreads.
+  Object.defineProperty(config, 'secretKey', { get: () => secretKey });
+  return Object.freeze(config);
 }
 
 function requireString(value, name) {

@@ -46,6 +46,7 @@ export interface SmobilpayClientOptions {
 export interface SmobilpayConfig {
   readonly baseUrl: string;
   readonly publicKey: string;
+  /** Not enumerable: left out of `console.log`, `util.inspect`, `JSON.stringify` and object spreads. */
   readonly secretKey: string;
   readonly apiVersion: string;
   readonly requestTimeoutMs: number;
@@ -67,8 +68,11 @@ export interface ApiError {
 
 /** In-memory snapshot of a minted OAuth 2.0 bearer token. */
 export interface OAuth2Token {
-  /** Signed bearer token sent as `Authorization: Bearer …`. */
-  accessToken: string;
+  /**
+   * Signed bearer token sent as `Authorization: Bearer …`. Not enumerable: left out of
+   * `console.log`, `util.inspect`, `JSON.stringify` and object spreads.
+   */
+  readonly accessToken: string;
   /** Token type returned by the server (always `"Bearer"` in practice). */
   tokenType: string;
   /** Absolute expiry instant (issuance time + `expires_in` seconds). */
