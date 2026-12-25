@@ -88,9 +88,11 @@ On the first authenticated request the client:
 You can inspect or force-refresh the cached token via `client.tokens`:
 
 ```js
-await client.tokens.accessToken();   // current bearer; mints if expired
-await client.tokens.refresh();       // force a fresh mint
-client.tokens.cachedToken();         // { accessToken, tokenType, expiresAt }
+async function inspectToken(client) {
+  await client.tokens.accessToken();   // current bearer; mints if expired
+  await client.tokens.refresh();       // force a fresh mint
+  return client.tokens.cachedToken();  // { accessToken, tokenType, expiresAt }
+}
 ```
 
 `cachedToken().accessToken` and `client.config.secretKey` are readable by
@@ -126,8 +128,13 @@ directly.
 ## API reference
 
 The client surfaces each partner-spec tag as a property on the returned
-client. Every method returns a `Promise` resolving to the response body
-(or `null` for `204` responses).
+client. Every method returns a `Promise` resolving to the parsed response
+body, or to `null` when the body is empty. Three methods are stricter and
+throw a `SmobilpayError` instead of passing on an unusable response:
+
+- `quote` resolves only to an object.
+- `collect` resolves only to an object with a `ptn`.
+- `verifyServiceNumber` resolves only to `true` or `false`.
 
 ### `client.verify` — Verify
 
@@ -171,20 +178,28 @@ client. Every method returns a `Promise` resolving to the response body
 ```js
 const { randomUUID } = require('node:crypto');
 
-const trid = randomUUID();       // unique per payment; store it before you send the request
+async function main() {
+  const trid = randomUUID();       // unique per payment; store it before you send the request
 
-client.confirm.collect({
-  quoteId: '…',                  // required (from a prior quote)
-  customerPhonenumber: '…',      // required
-  customerEmailaddress: '…',     // required
-  customerName: undefined,       // optional — required if Service.isReqCustomerName
-  customerAddress: undefined,    // optional — required if Service.isReqCustomerAddress
-  customerNumber: undefined,     // optional — required if Service.isReqCustomerNumber
-  serviceNumber: undefined,      // optional — required if Service.isReqServiceNumber
-  trid,                          // optional for the server, but send it always: finds the payment again
-  tag: undefined,                // optional — max 50 chars
-  callbackUrl: undefined,        // optional — max 255 chars
-  cdata: undefined,              // optional — custom data echoed on the response
+  const payment = await client.confirm.collect({
+    quoteId: '…',                  // required (from a prior quote)
+    customerPhonenumber: '…',      // required
+    customerEmailaddress: '…',     // required
+    customerName: undefined,       // optional, required if Service.isReqCustomerName
+    customerAddress: undefined,    // optional, required if Service.isReqCustomerAddress
+    customerNumber: undefined,     // optional, required if Service.isReqCustomerNumber
+    serviceNumber: undefined,      // optional, required if Service.isReqServiceNumber
+    trid,                          // optional for the server, but send it always: finds the payment again
+    tag: undefined,                // optional, max 50 chars
+    callbackUrl: undefined,        // optional, max 255 chars
+    cdata: undefined,              // optional, custom data echoed on the response
+  });
+  console.log(payment.ptn, payment.status);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
 });
 ```
 
