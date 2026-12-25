@@ -110,10 +110,10 @@ test('initiate.quote validates amount + payItemId and POSTs JSON', async () => {
   assert.throws(() => api.quote({ amount: 100, payItemId: '' }), /payItemId/);
 });
 
-test('initiate.quote rejects an empty or non-object response', async () => {
+test('initiate.quote rejects a response without quoteId', async () => {
   const transport = createStubTransport();
   const api = createInitiateApi(transport);
-  for (const response of [null, 'text', 42, true, []]) {
+  for (const response of [null, 'text', 42, true, [], {}, { quoteId: null }, { quoteId: '' }]) {
     transport.setNext(response);
     await assert.rejects(() => api.quote({ amount: 500, payItemId: 'PI-1' }), (err) => {
       assert.ok(err instanceof SmobilpayError);
@@ -195,6 +195,7 @@ test('verify.ping / verify.account hit correct paths', async () => {
 test('verify.verifyTransaction requires ptn or trid', async () => {
   const transport = createStubTransport();
   const api = createVerifyApi(transport);
+  transport.setNext([]);
   await api.verifyTransaction('PTN-1', null);
   assert.deepEqual(transport.calls[0].query, { ptn: 'PTN-1', trid: null });
   assert.throws(() => api.verifyTransaction(null, null), /ptn or trid/);
@@ -203,6 +204,7 @@ test('verify.verifyTransaction requires ptn or trid', async () => {
 test('verify history lookups hit /v2/historystd with the right param', async () => {
   const transport = createStubTransport();
   const api = createVerifyApi(transport);
+  transport.setNext([]);
   await api.historyByPtn('PTN-1');
   await api.historyByTrid('TRID-1');
   assert.deepEqual(transport.calls.map((c) => c.query), [
@@ -214,6 +216,7 @@ test('verify history lookups hit /v2/historystd with the right param', async () 
 test('verify.historyByDateRange formats UTC start/end with offset', async () => {
   const transport = createStubTransport();
   const api = createVerifyApi(transport);
+  transport.setNext([]);
   await api.historyByDateRange('2026-05-20', '2026-05-27');
   assert.deepEqual(transport.calls[0].query, {
     timestamp_from: '2026-05-20T00:00:00+00:00',

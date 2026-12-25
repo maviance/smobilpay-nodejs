@@ -71,8 +71,8 @@ function createInitiateApi(transport) {
       }
       requireString(payItemId, 'payItemId');
       return transport.post('/v2/quotestd', { amount, payItemId }).then((response) => {
-        if (response === null || typeof response !== 'object' || Array.isArray(response)) {
-          throw new SmobilpayError('quote: the response is not a quote object');
+        if (!response?.quoteId) {
+          throw new SmobilpayError('quote: the response has no quoteId');
         }
         return response;
       });

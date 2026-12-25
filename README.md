@@ -129,10 +129,12 @@ directly.
 
 The client surfaces each partner-spec tag as a property on the returned
 client. Every method returns a `Promise` resolving to the parsed response
-body, or to `null` when the body is empty. Three methods are stricter and
+body, or to `null` when the body is empty. These methods are stricter and
 throw a `SmobilpayError` instead of passing on an unusable response:
 
-- `quote` resolves only to an object.
+- `verifyTransaction`, `historyByPtn`, `historyByTrid` and
+  `historyByDateRange` resolve only to an array, which may be empty.
+- `quote` resolves only to an object with a `quoteId`.
 - `collect` resolves only to an object with a `ptn`.
 - `verifyServiceNumber` resolves only to `true` or `false`.
 

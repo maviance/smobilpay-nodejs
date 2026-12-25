@@ -1,5 +1,6 @@
 'use strict';
 
+const { SmobilpayError } = require('../errors');
 const { startOfUtcDay, endOfUtcDay, toIsoOffsetDateTime } = require('../http/dates');
 
 /**
@@ -39,7 +40,7 @@ function createVerifyApi(transport) {
       if (ptn == null && trid == null) {
         throw new TypeError('verifyTransaction: at least one of ptn or trid must be provided');
       }
-      return transport.get('/v2/verifytx', { ptn, trid });
+      return getArray(transport, '/v2/verifytx', { ptn, trid });
     },
 
     /**
@@ -52,7 +53,7 @@ function createVerifyApi(transport) {
       if (typeof ptn !== 'string' || ptn.length === 0) {
         throw new TypeError('historyByPtn: ptn is required');
       }
-      return transport.get('/v2/historystd', { ptn });
+      return getArray(transport, '/v2/historystd', { ptn });
     },
 
     /**
@@ -65,7 +66,7 @@ function createVerifyApi(transport) {
       if (typeof trid !== 'string' || trid.length === 0) {
         throw new TypeError('historyByTrid: trid is required');
       }
-      return transport.get('/v2/historystd', { trid });
+      return getArray(transport, '/v2/historystd', { trid });
     },
 
     /**
@@ -85,12 +86,21 @@ function createVerifyApi(transport) {
       if (end.getTime() < start.getTime()) {
         throw new RangeError('historyByDateRange: to date is before from date');
       }
-      return transport.get('/v2/historystd', {
+      return getArray(transport, '/v2/historystd', {
         timestamp_from: toIsoOffsetDateTime(start),
         timestamp_to: toIsoOffsetDateTime(end),
       });
     },
   };
+}
+
+/** Rejects anything but an array: after a lost collection, null would read as "no such payment". */
+async function getArray(transport, path, query) {
+  const response = await transport.get(path, query);
+  if (!Array.isArray(response)) {
+    throw new SmobilpayError(`${path}: the response is not an array`);
+  }
+  return response;
 }
 
 module.exports = {
