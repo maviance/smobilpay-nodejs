@@ -15,12 +15,14 @@ environments — only the URL changes.
 
 ## Install
 
+The package is not on npm yet. Install it from the release tag:
+
 ```bash
-npm install @maviance/smobilpay-s3p-client
+npm install github:maviance/smobilpay-nodejs#v3.0.0
 # or
-yarn add @maviance/smobilpay-s3p-client
+yarn add github:maviance/smobilpay-nodejs#v3.0.0
 # or
-pnpm add @maviance/smobilpay-s3p-client
+pnpm add github:maviance/smobilpay-nodejs#v3.0.0
 ```
 
 ## Quick start
