@@ -37,9 +37,9 @@
     "node": ">=18.0.0"
   },
   "scripts": {
-    "test": "node --test test/unit",
-    "test:integration": "node --test test/integration",
-    "test:coverage": "node --test --experimental-test-coverage test/unit",
+    "test": "node --test test/unit/*.test.js",
+    "test:integration": "node --test test/integration/*.test.js",
+    "test:coverage": "node --test --experimental-test-coverage test/unit/*.test.js",
     "smoke": "node samples/smoke-test.js"
   },
   "dependencies": {},
