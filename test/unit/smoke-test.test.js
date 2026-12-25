@@ -53,3 +53,16 @@ test('smoke test tells the operator to check verifytx when a collect ends in 504
   const output = await runVoucherCollect(t, { '/v2/collectstd': [504, '<html>gateway timeout</html>'] });
   assert.match(output, /FAIL .*voucher.*HTTP 504.*may have been executed.*\/v2\/verifytx by trid/);
 });
+
+test('smoke test does not print the source of a config file with a syntax error', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-test-'));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const configPath = path.join(dir, 'config.json');
+  fs.writeFileSync(configPath, '{"publicKey":"pk","secretKey":SECRET-4711}'); // the parser message of Node 20+ quotes this
+  const { code, stderr } = await new Promise((resolve) => {
+    execFile(process.execPath, [SMOKE_TEST, configPath], (err, out, stderr) => resolve({ code: err?.code, stderr }));
+  });
+  assert.equal(code, 2);
+  assert.match(stderr, /could not parse .*config\.json/);
+  assert.doesNotMatch(stderr, /SECRET/);
+});

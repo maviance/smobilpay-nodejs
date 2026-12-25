@@ -587,8 +587,9 @@ function loadConfig(argv) {
   const raw = fs.readFileSync(configPath, 'utf8');
   try {
     return JSON.parse(raw);
-  } catch (e) {
-    throw new Error(`could not parse ${path.resolve(configPath)}: ${e.message}`);
+  } catch {
+    // The parser message can quote the file, and with it the secret key.
+    throw new Error(`could not parse ${path.resolve(configPath)}: not valid JSON`);
   }
 }
 
