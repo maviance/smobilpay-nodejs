@@ -68,7 +68,7 @@ async function postCollection(transport, body) {
       Error.captureStackTrace(e); // console.error prints the stack, which repeats the message
     }
     if (e.name !== 'SmobilpayError') throw e;
-    throw new SmobilpayError(`collect: ${e.message}. ${OUTCOME_UNKNOWN}`, e);
+    throw new SmobilpayError(`collect: ${e.message}. ${OUTCOME_UNKNOWN}`, e.cause);
   }
   if (!response?.ptn) {
     throw new SmobilpayError(`collect: the response has no ptn. ${OUTCOME_UNKNOWN}`);

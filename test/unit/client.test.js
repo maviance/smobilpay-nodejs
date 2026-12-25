@@ -72,6 +72,17 @@ test('collect says that the payment may have been executed when the response is 
   });
 });
 
+test('collect keeps the original error as cause when the response is lost', async () => {
+  const fetchImpl = makeFakeFetch();
+  const original = new Error('socket hang up');
+  fetchImpl.queueError(original);
+  const client = createClient({ baseUrl: 'https://api.example.invalid', publicKey: 'pk', secretKey: 'sk', fetch: fetchImpl });
+  await assert.rejects(() => client.confirm.collect(COLLECTION), (err) => {
+    assert.equal(err.cause, original);
+    return true;
+  });
+});
+
 test('collect says that the payment may have been executed when the response is not JSON', async () => {
   const fetchImpl = makeFakeFetch();
   fetchImpl.queueText(200, '<html>');
