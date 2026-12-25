@@ -23,7 +23,10 @@ export type FetchLike = typeof globalThis extends { fetch: infer F }
 
 /** Options accepted by {@link createClient} and {@link createConfig}. */
 export interface SmobilpayClientOptions {
-  /** Partner API base URL, e.g. `https://api.acceptance.example.invalid`. A trailing slash is stripped. */
+  /**
+   * Partner API base URL, e.g. `https://api.acceptance.example.invalid`. A trailing slash is stripped.
+   * Must be https (http only for localhost, 127.0.0.1 and ::1) without user info, query or fragment.
+   */
   baseUrl: string;
   /** OAuth 2.0 `client_id` issued at partner onboarding. */
   publicKey: string;

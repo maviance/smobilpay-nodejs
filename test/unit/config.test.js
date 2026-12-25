@@ -64,6 +64,35 @@ test('createConfig rejects malformed baseUrl', () => {
   assert.throws(() => createConfig({ ...VALID, baseUrl: 'not-a-url' }), /baseUrl/);
 });
 
+test('createConfig accepts http only for loopback hosts', () => {
+  for (const baseUrl of ['http://localhost:8080', 'http://127.0.0.1:8080', 'http://[::1]:8080']) {
+    assert.equal(createConfig({ ...VALID, baseUrl }).baseUrl, baseUrl);
+  }
+  for (const baseUrl of ['http://api.example.invalid', 'http://localhost.example.invalid', 'http://127.0.0.2', 'ftp://localhost']) {
+    assert.throws(() => createConfig({ ...VALID, baseUrl }), { name: 'TypeError', message: /'baseUrl' must use https/ });
+  }
+});
+
+test('createConfig rejects baseUrl without host or with user info, query or fragment', () => {
+  for (const baseUrl of [
+    'https:api.example.invalid',
+    'https:///v2',
+    'https://user:hunter2@api.example.invalid',
+    'https://user@api.example.invalid',
+    'https://api.example.invalid?a=1',
+    'https://api.example.invalid/?',
+    'https://api.example.invalid/#',
+    'https://user:hunter2@:bad',
+  ]) {
+    assert.throws(() => createConfig({ ...VALID, baseUrl }), (err) => {
+      assert.ok(err instanceof TypeError, baseUrl);
+      assert.match(err.message, /baseUrl/);
+      assert.doesNotMatch(err.message, /hunter2/);
+      return true;
+    });
+  }
+});
+
 test('createConfig rejects non-positive timeout', () => {
   assert.throws(() => createConfig({ ...VALID, requestTimeoutMs: 0 }), /requestTimeoutMs/);
   assert.throws(() => createConfig({ ...VALID, requestTimeoutMs: -1 }), /requestTimeoutMs/);

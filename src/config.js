@@ -28,7 +28,7 @@ const DEFAULT_TOKEN_REFRESH_SKEW_MS = 30_000;
 
 /**
  * @typedef {Object} SmobilpayConfig
- * @property {string} baseUrl                   Partner API base URL, e.g. `https://api.acceptance.example.invalid` (no trailing slash).
+ * @property {string} baseUrl                   Partner API base URL, e.g. `https://api.acceptance.example.invalid` (https only, no trailing slash).
  * @property {string} publicKey                 OAuth 2.0 client_id issued at partner onboarding.
  * @property {string} secretKey                 OAuth 2.0 client_secret issued at partner onboarding.
  * @property {string} apiVersion                Value sent as the `x-api-version` header. Defaults to `"3.0.0"`.
@@ -106,12 +106,21 @@ function requireNonNegativeInt(value, name) {
   return value;
 }
 
+/** The error messages leave the value out because it may carry a password. */
 function validateUrl(value) {
+  let url;
   try {
-    // eslint-disable-next-line no-new
-    new URL(value);
-  } catch (e) {
-    throw new TypeError(`createConfig: 'baseUrl' is not a valid URL: ${value}`);
+    url = new URL(value);
+  } catch {
+    throw new TypeError("createConfig: 'baseUrl' is not a valid URL");
+  }
+  const isLoopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLoopback)) {
+    throw new TypeError("createConfig: 'baseUrl' must use https (http only for localhost, 127.0.0.1 and ::1)");
+  }
+  // Tested on the raw value: requests append to it, and URL hides an empty query or a missing host.
+  if (url.username || url.password || !/^https?:\/\/[^/\\?#][^?#]*$/i.test(value)) {
+    throw new TypeError("createConfig: 'baseUrl' must have a host and no user info, query or fragment");
   }
 }
 

@@ -104,6 +104,10 @@ createClient({
 });
 ```
 
+`baseUrl` must be an `https` URL without user info, query or fragment;
+`http` is accepted only for `localhost`, `127.0.0.1` and `::1`. Anything
+else throws a `TypeError`.
+
 The returned config object is frozen. To get a config without
 constructing a client (e.g. to inspect defaults), call `createConfig`
 directly.

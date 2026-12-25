@@ -43,6 +43,9 @@ client* below.
 - **Minimum runtime is now Node.js 18+**, using the built-in `fetch`,
   `node:test`, and `AbortController`.
 - **Zero runtime dependencies.**
+- **`baseUrl` must use `https`** and must not contain user info, a query or
+  a fragment. `http` is accepted only for `localhost`, `127.0.0.1` and
+  `::1`. Violations throw a `TypeError`.
 
 ### Removed
 
