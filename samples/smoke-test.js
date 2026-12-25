@@ -387,7 +387,7 @@ class Runner {
         );
       } else if (e instanceof SmobilpayApiException) {
         this.failed++;
-        process.stdout.write(`FAIL ${name} - API error (HTTP ${e.httpStatus})\n`);
+        process.stdout.write(`FAIL ${name} - API error (HTTP ${e.httpStatus}): ${e.message}\n`);
         if (e.apiError) this.printApiError(e.apiError);
       } else {
         this.failed++;
@@ -419,14 +419,19 @@ function describeItem(runner, item) {
   dumpObject(runner, 'picked item (all fields)', item);
 }
 
+/** Every dump goes through here. A voucher pin can be redeemed like cash: only print whether there is one. */
+function dumpLines(obj) {
+  const hidePin = (key, value) => (key === 'pin' ? (value ? 'REDACTED' : 'empty') : value);
+  return JSON.stringify(obj, hidePin, 2).split('\n');
+}
+
 function dumpObject(runner, label, obj) {
   if (obj == null) {
     runner.detail(`${label}: ${obj}`);
     return;
   }
   runner.detail(`${label}:`);
-  const json = JSON.stringify(obj, null, 2);
-  for (const line of json.split('\n')) {
+  for (const line of dumpLines(obj)) {
     runner.detail(`  ${line}`);
   }
 }
@@ -436,9 +441,8 @@ function dumpSample(runner, label, arr, n) {
   runner.detail(`${label}:`);
   const take = Math.min(n, arr.length);
   for (let i = 0; i < take; i++) {
-    const json = JSON.stringify(arr[i], null, 2);
     runner.detail(`  [${i}]`);
-    for (const line of json.split('\n')) {
+    for (const line of dumpLines(arr[i])) {
       runner.detail(`    ${line}`);
     }
   }
@@ -538,7 +542,6 @@ async function collectAndReport(runner, client, quote, c) {
   runner.detail(`price (local):   ${response.priceLocalCur} ${response.localCur}`);
   runner.detail(`price (system):  ${response.priceSystemCur} ${response.systemCur}`);
   runner.detail(`timestamp:       ${response.timestamp}`);
-  if (response.pin) runner.detail(`pin:             ${response.pin}`);
   dumpObject(runner, 'collect response (all fields)', response);
 
   // Brief poll so the server has a moment to settle before we re-check.
