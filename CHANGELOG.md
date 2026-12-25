@@ -46,6 +46,11 @@ client* below.
 - **`baseUrl` must use `https`** and must not contain user info, a query or
   a fragment. `http` is accepted only for `localhost`, `127.0.0.1` and
   `::1`. Violations throw a `TypeError`.
+- **Redirects are never followed**, on API and token calls. A `3xx` surfaces
+  as `SmobilpayApiException` or `SmobilpayAuthException`.
+- **`requestTimeoutMs` covers the complete exchange** including the response
+  body. A body that cannot be read throws `SmobilpayError` (or
+  `SmobilpayAuthException` for the token) with the cause.
 
 ### Removed
 

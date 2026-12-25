@@ -6,14 +6,14 @@
  * on the two specialised subtypes:
  *
  *   - {@link SmobilpayAuthException} — OAuth 2.0 token issuance failed
- *     (`POST /oauth/token` returned a non-2xx response or the body was
- *     unreadable). Carries `httpStatus` and the OAuth `error` identifier
- *     (e.g. `"invalid_client"`).
+ *     (`POST /oauth/token` returned a non-2xx response, including a
+ *     redirect, or the body was unreadable). Carries `httpStatus` and the
+ *     OAuth `error` identifier (e.g. `"invalid_client"`).
  *
  *   - {@link SmobilpayApiException} — a `/v2/*` endpoint returned a non-2xx
- *     response. Carries the HTTP status, the parsed `ApiError` envelope
- *     (when the server provided one), and the raw response body for
- *     diagnostics.
+ *     response, including a redirect. Carries the HTTP status, the parsed
+ *     `ApiError` envelope (when the server provided one), and the raw
+ *     response body for diagnostics.
  *
  * For programmatic error handling match on `apiError.respCode` — the
  * canonical machine identifier per the partner spec.
@@ -31,7 +31,7 @@ class SmobilpayError extends Error {
 
 class SmobilpayAuthException extends SmobilpayError {
   /**
-   * @param {number} httpStatus HTTP status code (0 if the request never reached the server)
+   * @param {number} httpStatus HTTP status code (0 if no complete response was received)
    * @param {string|null} oauthError standard OAuth 2.0 error identifier (e.g. `"invalid_client"`)
    * @param {string} message human-readable message
    * @param {Error} [cause]

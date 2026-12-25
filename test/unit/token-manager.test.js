@@ -7,6 +7,7 @@ const { createTokenManager } = require('../../src/auth/token-manager');
 const { createConfig } = require('../../src/config');
 const { SmobilpayAuthException } = require('../../src/errors');
 const { createMockFetch } = require('./_helpers/mock-fetch');
+const { startServer, breakOff, stall } = require('./_helpers/local-server');
 
 function makeConfig(overrides = {}) {
   const fetchImpl = overrides.fetch || createMockFetch();
@@ -123,6 +124,44 @@ test('network error wraps as SmobilpayAuthException with httpStatus=0', async ()
     assert.match(err.message, /Failed to call/);
     return true;
   });
+});
+
+test('token body that breaks off throws SmobilpayAuthException with the cause', async (t) => {
+  const baseUrl = await startServer(t, (req, res) => breakOff(res));
+  const { cfg } = makeConfig({ baseUrl, fetch: globalThis.fetch });
+  await assert.rejects(() => createTokenManager(cfg).accessToken(), (err) => {
+    assert.ok(err instanceof SmobilpayAuthException);
+    assert.equal(err.httpStatus, 0);
+    assert.match(err.message, /Failed to call/);
+    assert.ok(err.cause instanceof Error);
+    return true;
+  });
+});
+
+test('request timeout covers reading the token body', { timeout: 5000 }, async (t) => {
+  const baseUrl = await startServer(t, (req, res) => stall(res));
+  const { cfg } = makeConfig({ baseUrl, fetch: globalThis.fetch, requestTimeoutMs: 200 });
+  await assert.rejects(() => createTokenManager(cfg).accessToken(), (err) => {
+    assert.ok(err instanceof SmobilpayAuthException);
+    assert.match(err.message, /timed out after 200ms/);
+    return true;
+  });
+});
+
+test('token redirects are not followed and surface as SmobilpayAuthException', async (t) => {
+  const paths = [];
+  const baseUrl = await startServer(t, (req, res) => {
+    paths.push(req.url);
+    res.writeHead(307, { Location: '/elsewhere' });
+    res.end();
+  });
+  const { cfg } = makeConfig({ baseUrl, fetch: globalThis.fetch });
+  await assert.rejects(() => createTokenManager(cfg).accessToken(), (err) => {
+    assert.ok(err instanceof SmobilpayAuthException);
+    assert.equal(err.httpStatus, 307);
+    return true;
+  });
+  assert.deepEqual(paths, ['/oauth/token']);
 });
 
 test('cachedToken returns null before first call, snapshot after', async () => {

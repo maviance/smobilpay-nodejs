@@ -34,7 +34,7 @@ export interface SmobilpayClientOptions {
   secretKey: string;
   /** Value sent as the `x-api-version` header. Defaults to {@link DEFAULT_API_VERSION} (`"3.0.0"`). */
   apiVersion?: string;
-  /** Per-request timeout in milliseconds. Must be a positive integer. Defaults to {@link DEFAULT_REQUEST_TIMEOUT_MS}. */
+  /** Per-request timeout in milliseconds, including the response body. Must be a positive integer. Defaults to {@link DEFAULT_REQUEST_TIMEOUT_MS}. */
   requestTimeoutMs?: number;
   /** Refresh-ahead window for cached OAuth tokens, in milliseconds. Defaults to {@link DEFAULT_TOKEN_REFRESH_SKEW_MS}. */
   tokenRefreshSkewMs?: number;
@@ -229,13 +229,13 @@ export class SmobilpayError extends Error {
 /** OAuth 2.0 token issuance failed (`POST /oauth/token` non-2xx or unreadable body). */
 export class SmobilpayAuthException extends SmobilpayError {
   constructor(httpStatus: number, oauthError: string | null, message: string, cause?: unknown);
-  /** HTTP status code (`0` if the request never reached the server). */
+  /** HTTP status code (`0` if no complete response was received). */
   readonly httpStatus: number;
   /** Standard OAuth 2.0 error identifier (e.g. `"invalid_client"`), or `null`. */
   readonly oauthError: string | null;
 }
 
-/** A `/v2/*` endpoint returned a non-2xx response. */
+/** A `/v2/*` endpoint returned a non-2xx response. Redirects are not followed and surface here too. */
 export class SmobilpayApiException extends SmobilpayError {
   constructor(httpStatus: number, apiError: ApiError | null, rawBody: string);
   /** HTTP status code returned by the API. */

@@ -229,6 +229,12 @@ try {
 - `respCode` — short-hand accessor for `apiError?.respCode`.
 - `rawBody` — the raw response body for diagnostics.
 
+`requestTimeoutMs` covers the complete exchange including the response
+body. A timeout, a broken connection or an unreadable body throws a plain
+`SmobilpayError` with the original error as `cause`. Redirects are never
+followed: a `3xx` surfaces as `SmobilpayApiException`. The token call
+throws `SmobilpayAuthException` in all of these cases.
+
 Match on `respCode` for programmatic handling — it is the canonical
 machine identifier defined by the partner spec. The full error catalogue
 is published with the partner specification.

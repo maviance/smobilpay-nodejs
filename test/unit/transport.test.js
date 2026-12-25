@@ -7,6 +7,7 @@ const { createTransport } = require('../../src/http/transport');
 const { createConfig } = require('../../src/config');
 const { SmobilpayApiException, SmobilpayError } = require('../../src/errors');
 const { createMockFetch } = require('./_helpers/mock-fetch');
+const { startServer, breakOff, stall } = require('./_helpers/local-server');
 
 function makeSetup(overrides = {}) {
   const fetchImpl = overrides.fetch || createMockFetch();
@@ -125,6 +126,43 @@ test('network failure wraps as SmobilpayError', async () => {
     assert.match(err.message, /transport error/);
     return true;
   });
+});
+
+test('body that breaks off throws SmobilpayError with the cause', async (t) => {
+  const baseUrl = await startServer(t, (req, res) => breakOff(res));
+  const { transport } = makeSetup({ baseUrl, fetch: globalThis.fetch });
+  await assert.rejects(() => transport.get('/v2/ping'), (err) => {
+    assert.ok(err instanceof SmobilpayError);
+    assert.match(err.message, /transport error/);
+    assert.ok(err.cause instanceof Error);
+    return true;
+  });
+});
+
+test('request timeout covers reading the body', { timeout: 5000 }, async (t) => {
+  const baseUrl = await startServer(t, (req, res) => stall(res));
+  const { transport } = makeSetup({ baseUrl, fetch: globalThis.fetch, requestTimeoutMs: 200 });
+  await assert.rejects(() => transport.get('/v2/ping'), (err) => {
+    assert.ok(err instanceof SmobilpayError);
+    assert.match(err.message, /timed out after 200ms/);
+    return true;
+  });
+});
+
+test('redirects are not followed and surface as SmobilpayApiException', async (t) => {
+  const paths = [];
+  const baseUrl = await startServer(t, (req, res) => {
+    paths.push(req.url);
+    res.writeHead(307, { Location: '/elsewhere' });
+    res.end();
+  });
+  const { transport } = makeSetup({ baseUrl, fetch: globalThis.fetch });
+  await assert.rejects(() => transport.post('/v2/collectstd', {}), (err) => {
+    assert.ok(err instanceof SmobilpayApiException);
+    assert.equal(err.httpStatus, 307);
+    return true;
+  });
+  assert.deepEqual(paths, ['/v2/collectstd']);
 });
 
 test('path without leading slash is normalised', async () => {

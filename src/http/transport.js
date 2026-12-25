@@ -10,9 +10,9 @@ const { buildQueryString } = require('./query');
  *   2. Asks the token manager for a fresh bearer (the manager caches it).
  *   3. Attaches `Authorization: Bearer`, `x-api-version`, and
  *      `Accept: application/json` headers.
- *   4. Dispatches the request under a per-request timeout, parses the
- *      response body as JSON, or throws {@link SmobilpayApiException} on
- *      non-2xx.
+ *   4. Dispatches the request under a per-request timeout that includes the
+ *      body, parses the response body as JSON, or throws
+ *      {@link SmobilpayApiException} on non-2xx. Redirects are not followed.
  *
  * The transport itself is stateless once constructed — the same instance
  * is reused by every API group and across concurrent calls.
@@ -92,11 +92,13 @@ function baseHeaders(bearer, apiVersion) {
   };
 }
 
+/** Reads the body as well, so that the timeout covers the complete exchange. */
 async function dispatch(fetchImpl, url, init, timeoutMs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error(`Request timed out after ${timeoutMs}ms`)), timeoutMs);
   try {
-    return await fetchImpl(url, { ...init, signal: controller.signal });
+    const response = await fetchImpl(url, { ...init, redirect: 'manual', signal: controller.signal });
+    return { status: response.status, body: await response.text() };
   } catch (e) {
     throw new SmobilpayError(`HTTP transport error: ${e.message}`, e);
   } finally {
@@ -104,9 +106,8 @@ async function dispatch(fetchImpl, url, init, timeoutMs) {
   }
 }
 
-async function parseResponse(response) {
-  const body = await safeReadBody(response);
-  if (response.status >= 200 && response.status < 300) {
+function parseResponse({ status, body }) {
+  if (status >= 200 && status < 300) {
     if (!body) return null;
     try {
       return JSON.parse(body);
@@ -114,7 +115,7 @@ async function parseResponse(response) {
       throw new SmobilpayError(`Failed to parse response body: ${e.message}`, e);
     }
   }
-  throw new SmobilpayApiException(response.status, parseApiError(body), body);
+  throw new SmobilpayApiException(status, parseApiError(body), body);
 }
 
 /**
@@ -146,14 +147,6 @@ function parseApiError(body) {
     return null;
   }
   return { ...parsed, respCode };
-}
-
-async function safeReadBody(response) {
-  try {
-    return await response.text();
-  } catch {
-    return '';
-  }
 }
 
 module.exports = {

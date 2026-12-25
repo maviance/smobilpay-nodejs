@@ -113,7 +113,7 @@ function createTokenManager(config, options = {}) {
       throw new SmobilpayAuthException(0, null, `Failed to call ${TOKEN_PATH}: ${e.message}`, e);
     }
 
-    const body = await safeReadBody(response);
+    const { body } = response;
     if (!response.ok) {
       const oauthError = tryReadOAuthErrorCode(body);
       const suffix = oauthError ? `, error=${oauthError}` : '';
@@ -175,19 +175,13 @@ function tryReadOAuthErrorCode(body) {
   return null;
 }
 
-async function safeReadBody(response) {
-  try {
-    return await response.text();
-  } catch {
-    return '';
-  }
-}
-
+/** Reads the body as well, so that the timeout covers the complete exchange. */
 async function fetchWithTimeout(fetchImpl, url, init, timeoutMs) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error(`Request timed out after ${timeoutMs}ms`)), timeoutMs);
   try {
-    return await fetchImpl(url, { ...init, signal: controller.signal });
+    const response = await fetchImpl(url, { ...init, redirect: 'manual', signal: controller.signal });
+    return { ok: response.ok, status: response.status, body: await response.text() };
   } finally {
     clearTimeout(timer);
   }
