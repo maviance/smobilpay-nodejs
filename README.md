@@ -37,19 +37,26 @@ const client = createClient({
   secretKey: process.env.SMOBILPAY_SECRET_KEY,
 });
 
-try {
-  const pong = await client.verify.ping();
-  console.log(pong.version, pong.time);
+async function main() {
+  try {
+    const pong = await client.verify.ping();
+    console.log(pong.version, pong.time);
 
-  const merchants = await client.masterdata.merchants();
-  console.log(`${merchants.length} merchants`);
-} catch (e) {
-  if (e instanceof SmobilpayApiException) {
-    console.error('respCode', e.respCode, 'devMsg', e.apiError?.devMsg);
-  } else {
-    throw e;
+    const merchants = await client.masterdata.merchants();
+    console.log(`${merchants.length} merchants`);
+  } catch (e) {
+    if (e instanceof SmobilpayApiException) {
+      console.error('respCode', e.respCode, 'devMsg', e.apiError?.devMsg);
+    } else {
+      throw e;
+    }
   }
 }
+
+main().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
 ```
 
 The returned `client` is **stateless apart from the cached OAuth token**
@@ -191,6 +198,12 @@ client.confirm.collect({
 > `/v2/verifytx` or wait for the `callbackUrl` webhook to learn the
 > final status.
 
+> The client passes `status` through unchanged. Known values are `PENDING`,
+> `SUCCESS`, `ERRORED`, `REVERSED`, `DEBITED`, `INPROCESS`,
+> `UNDERINVESTIGATION` and `ERROREDREFUNDED`, and the server may add new
+> ones. `PENDING`, `DEBITED`, `INPROCESS`, `UNDERINVESTIGATION` and any
+> value you do not know are not final: keep polling `/v2/verifytx`.
+
 ### `client.accountValidation` — Account Validation
 
 | Method | HTTP | Description |
@@ -216,19 +229,18 @@ const {
   SmobilpayApiException,    // any /v2/* non-2xx response
 } = require('@maviance/smobilpay-s3p-client');
 
-try {
-  await client.initiate.quote({ amount: 500, payItemId: 'PI-1' });
-} catch (e) {
-  if (e instanceof SmobilpayApiException) {
-    // The canonical machine identifier per the partner spec.
-    if (e.respCode === 498) console.warn('quote expired — re-quote and retry');
-    else if (e.respCode === 41004) console.warn('service does not support this operation');
-    else throw e;
-  } else if (e instanceof SmobilpayAuthException) {
-    // 401 invalid_client, 400 unsupported_grant_type, 502/504, …
-    console.error('auth failure', e.httpStatus, e.oauthError);
-    throw e;
-  } else {
+async function pay(client, request) {
+  try {
+    return await client.confirm.collect(request);
+  } catch (e) {
+    if (e instanceof SmobilpayApiException) {
+      // 498 is an HTTP status; respCode is the canonical machine identifier per the partner spec.
+      if (e.httpStatus === 498) console.warn('quote expired, request a new quote');
+      else if (e.respCode === 41004) console.warn('gateway temporarily unavailable, try again later');
+    } else if (e instanceof SmobilpayAuthException) {
+      // 401 invalid_client, 400 unsupported_grant_type, 502/504, …
+      console.error('auth failure', e.httpStatus, e.oauthError);
+    }
     throw e;
   }
 }
@@ -337,7 +349,7 @@ error before the client could start.
 ## Testing
 
 ```bash
-npm test          # unit suite, hermetic, zero network
+npm test          # unit suite, hermetic, uses only the loopback interface
 ```
 
 All tests use the built-in `node:test` runner. No external dependencies

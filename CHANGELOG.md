@@ -88,4 +88,4 @@ Partners that still authenticate with HMAC-SHA1 should **stay on tag
 issued OAuth credentials. `3.x` is OAuth-only and is not wire-compatible
 with the HMAC auth scheme.
 
-[3.0.0]: https://github.com/maviance/smobilpay-s3p-client-nodejs/releases/tag/v3.0.0
+[3.0.0]: https://github.com/maviance/smobilpay-nodejs/releases/tag/v3.0.0

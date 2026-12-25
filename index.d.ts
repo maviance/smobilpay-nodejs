@@ -1,5 +1,5 @@
 // Type definitions for @maviance/smobilpay-s3p-client (v3.x)
-// Project: https://github.com/maviance/smobilpay-s3p-client-nodejs
+// Project: https://github.com/maviance/smobilpay-nodejs
 //
 // Hand-authored declarations for a CommonJS, zero-dependency package.
 //
@@ -102,6 +102,9 @@ export interface VerifyApi {
   /**
    * `GET /v2/verifytx` — current status of a collection by `ptn` and/or `trid`.
    * At least one argument must be non-null.
+   *
+   * `status` is passed through unchanged. `PENDING`, `DEBITED`, `INPROCESS`,
+   * `UNDERINVESTIGATION` and any unknown value are not final: keep polling.
    */
   verifyTransaction(ptn: string | null, trid: string | null): Promise<unknown>;
   /** `GET /v2/historystd` — search history by exact payment transaction number. */

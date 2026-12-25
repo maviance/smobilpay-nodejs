@@ -10,9 +10,9 @@
     "africa",
     "mobile-money"
   ],
-  "homepage": "https://github.com/maviance/smobilpay-s3p-client-nodejs",
+  "homepage": "https://github.com/maviance/smobilpay-nodejs",
   "bugs": {
-    "url": "https://github.com/maviance/smobilpay-s3p-client-nodejs/issues"
+    "url": "https://github.com/maviance/smobilpay-nodejs/issues"
   },
   "license": "MIT",
   "author": "Maviance PLC",
