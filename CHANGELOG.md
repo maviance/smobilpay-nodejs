@@ -5,21 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-### Fixed
-
-- **Reactive OAuth 401 refresh.** A `401` on a secured request now forces a
-  single token refresh and retries the request once, instead of surfacing
-  immediately as a `SmobilpayApiException`. Recovers from server-side token
-  expiry, clock drift, and revocation that proactive (clock-based) refresh
-  cannot detect. Bounded to one retry (MPAY-30042).
-
-## [3.0.0] - 2026-06-16
+## [3.0.0] - 2026-12-25
 
 First release of the rebuilt client for the **Smobilpay S3P partner API
-(v3.x)**. This is a major, breaking rewrite of the `2.x` line — see
-*Migration from 2.x* below.
+(v3.x)**. This is a major, breaking rewrite of the HMAC client (tag
+`v1.0.0`, package name `s3p-signature`), see *Migration from the HMAC
+client* below.
 
 ### Added
 
@@ -55,15 +46,24 @@ First release of the rebuilt client for the **Smobilpay S3P partner API
 
 ### Removed
 
-- **HMAC-SHA1 request signing** — the legacy `2.x` authentication scheme is
-  deliberately not implemented. Partners must be provisioned with OAuth
+- **HMAC-SHA1 request signing.** The authentication scheme of the old client
+  is deliberately not implemented. Partners must be provisioned with OAuth
   `client_credentials`.
 
-### Migration from 2.x
+### Fixed
 
-Legacy partners that still authenticate with HMAC-SHA1 should **stay on the
-`2.x` line** (`npm install @maviance/smobilpay-s3p-client@^2`) until they
-are issued OAuth credentials. `3.x` is OAuth-only and is not
-wire-compatible with the HMAC auth scheme.
+- **Reactive OAuth 401 refresh.** A `401` on a secured request now forces a
+  single token refresh and retries the request once, instead of surfacing
+  immediately as a `SmobilpayApiException`. Recovers from server-side token
+  expiry, clock drift, and revocation that proactive (clock-based) refresh
+  cannot detect. Bounded to one retry (MPAY-30042).
+
+### Migration from the HMAC client
+
+Partners that still authenticate with HMAC-SHA1 should **stay on tag
+`v1.0.0`** (package name `s3p-signature`, installed with
+`npm install github:maviance/smobilpay-nodejs#v1.0.0`) until they are
+issued OAuth credentials. `3.x` is OAuth-only and is not wire-compatible
+with the HMAC auth scheme.
 
 [3.0.0]: https://github.com/maviance/smobilpay-s3p-client-nodejs/releases/tag/v3.0.0

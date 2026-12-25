@@ -60,14 +60,14 @@ token mint).
 ## Authentication
 
 This client supports **OAuth 2.0 `client_credentials` only**. HMAC-SHA1
-signing (used by the legacy `2.x` clients) is deliberately not
+signing (used by the old client, tag `v1.0.0`) is deliberately not
 implemented — partners migrating from the legacy auth scheme must be
 provisioned with OAuth credentials.
 
-> **Still on HMAC?** Stay on the prior major of this client until you are
-> issued OAuth credentials — install `@maviance/smobilpay-s3p-client@^2`
-> (`npm install @maviance/smobilpay-s3p-client@^2`). The `2.x` line keeps
-> HMAC-SHA1 signing for legacy partners; `3.x` is OAuth-only.
+> **Still on HMAC?** Stay on tag `v1.0.0` of this repository until you are
+> issued OAuth credentials (`npm install
+> github:maviance/smobilpay-nodejs#v1.0.0`, package name `s3p-signature`).
+> `3.x` is OAuth-only.
 
 On the first authenticated request the client:
 
