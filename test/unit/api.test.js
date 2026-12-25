@@ -228,13 +228,17 @@ test('verify.historyByDateRange rejects inverted range', () => {
 
 // ---- AccountValidation ---------------------------------------------------
 
-test('accountValidation.verifyServiceNumber coerces non-true response to false', async () => {
+test('accountValidation.verifyServiceNumber accepts true/false as boolean or string, rejects the rest', async () => {
   const transport = createStubTransport();
   const api = createAccountValidationApi(transport);
-  transport.setNext(true);
-  assert.equal(await api.verifyServiceNumber('ENEO', 1001, '203157530'), true);
-  transport.setNext('not-a-bool');
-  assert.equal(await api.verifyServiceNumber('ENEO', 1001, '203157530'), false);
+  for (const [response, expected] of [[true, true], ['true', true], [false, false], ['false', false]]) {
+    transport.setNext(response);
+    assert.equal(await api.verifyServiceNumber('ENEO', 1001, '203157530'), expected);
+  }
+  for (const response of ['not-a-bool', null, 1, {}, [true]]) {
+    transport.setNext(response);
+    await assert.rejects(() => api.verifyServiceNumber('ENEO', 1001, '203157530'), SmobilpayError);
+  }
   assert.deepEqual(transport.calls[0].query, { merchant: 'ENEO', serviceid: 1001, serviceNumber: '203157530' });
 });
 

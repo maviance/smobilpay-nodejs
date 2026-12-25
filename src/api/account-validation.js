@@ -1,5 +1,7 @@
 'use strict';
 
+const { SmobilpayError } = require('../errors');
+
 /**
  * Pre-payment account checks. Backed by the partner spec
  * `Account Validation` tag.
@@ -26,7 +28,11 @@ function createAccountValidationApi(transport) {
       requireString(serviceNumber, 'serviceNumber');
       return transport
         .get('/v2/verify', { merchant, serviceid, serviceNumber })
-        .then((response) => response === true);
+        .then((response) => {
+          if (response === true || response === 'true') return true;
+          if (response === false || response === 'false') return false;
+          throw new SmobilpayError('verifyServiceNumber: the response is not a boolean');
+        });
     },
 
     /**

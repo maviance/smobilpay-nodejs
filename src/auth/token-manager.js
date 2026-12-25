@@ -153,14 +153,14 @@ function parseTokenResponse(body, issuedAtMs) {
     // The parser message is left out because it quotes the body, which may contain the token.
     throw new SmobilpayAuthException(200, null, 'OAuth token response was not valid JSON');
   }
-  const accessToken = parsed.access_token;
+  const accessToken = parsed?.access_token;
   // Visible ASCII only: fetch quotes an invalid header value, and with it the token, in its error message.
   if (typeof accessToken !== 'string' || !/^[\x21-\x7e]+$/.test(accessToken)) {
     throw new SmobilpayAuthException(200, null, "OAuth token response has no valid 'access_token'");
   }
-  const expiresIn = parsed.expires_in;
-  if (typeof expiresIn !== 'number' || !Number.isFinite(expiresIn)) {
-    throw new SmobilpayAuthException(200, null, "OAuth token response missing required field 'expires_in'");
+  const expiresIn = typeof parsed.expires_in === 'string' ? Number(parsed.expires_in) : parsed.expires_in;
+  if (typeof expiresIn !== 'number' || !Number.isFinite(expiresIn) || expiresIn <= 0) {
+    throw new SmobilpayAuthException(200, null, "OAuth token response has no positive 'expires_in'");
   }
   const tokenType = typeof parsed.token_type === 'string' && parsed.token_type.length > 0
     ? parsed.token_type

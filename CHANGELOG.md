@@ -59,6 +59,10 @@ client* below.
   and `tokens.cachedToken().accessToken` are readable by name, but
   `console.log`, `util.inspect`, `JSON.stringify` and object spreads leave
   them out, and error messages never quote them.
+- **`verifyServiceNumber` never guesses.** It accepts `true` and `false`,
+  also as strings, and throws a `SmobilpayError` for any other response.
+- **Token responses are checked strictly.** `expires_in` must be a positive
+  number or numeric string; anything else throws `SmobilpayAuthException`.
 
 ### Removed
 

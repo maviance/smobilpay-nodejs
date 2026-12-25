@@ -165,6 +165,34 @@ test('missing expires_in field throws SmobilpayAuthException', async () => {
   await assert.rejects(() => mgr.accessToken(), /expires_in/);
 });
 
+test('JSON null token body throws SmobilpayAuthException', async () => {
+  const { cfg, fetchImpl } = makeConfig();
+  fetchImpl.queueText(200, 'null');
+  const mgr = createTokenManager(cfg, { now: () => 0 });
+  await assert.rejects(() => mgr.accessToken(), SmobilpayAuthException);
+});
+
+test('expires_in as numeric string is accepted', async () => {
+  const { cfg, fetchImpl } = makeConfig();
+  fetchImpl.queueJson(200, { access_token: 't', expires_in: '3600' });
+  const mgr = createTokenManager(cfg, { now: () => 1000 });
+  await mgr.accessToken();
+  assert.equal(mgr.cachedToken().expiresAt.getTime(), 1000 + 3600 * 1000);
+});
+
+test('expires_in that is not a positive number throws SmobilpayAuthException', async () => {
+  const { cfg, fetchImpl } = makeConfig();
+  const mgr = createTokenManager(cfg, { now: () => 0 });
+  for (const expiresIn of [0, -1, '0', '-5', '', ' ', 'soon', 'Infinity', null, true, [3600], {}]) {
+    fetchImpl.queueJson(200, { access_token: 't', expires_in: expiresIn });
+    await assert.rejects(() => mgr.accessToken(), (err) => {
+      assert.ok(err instanceof SmobilpayAuthException);
+      assert.match(err.message, /expires_in/);
+      return true;
+    });
+  }
+});
+
 test('network error wraps as SmobilpayAuthException with httpStatus=0', async () => {
   const { cfg, fetchImpl } = makeConfig();
   fetchImpl.queueError(new Error('ECONNREFUSED'));

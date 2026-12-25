@@ -203,7 +203,8 @@ export interface ConfirmApi {
 export interface AccountValidationApi {
   /**
    * `GET /v2/verify` — verify a service number for the selected service.
-   * @returns `true` if the service number is valid.
+   * @returns `true` if the service number is valid. Rejects with
+   * {@link SmobilpayError} when the response is not a boolean.
    */
   verifyServiceNumber(merchant: string, serviceid: number, serviceNumber: string): Promise<boolean>;
   /**
